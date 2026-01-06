@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 from database import create_db_and_tables, get_session
 from models import User, SchoolClass
 from security import get_password_hash, verify_password, get_current_user
-from schemas import UserCreate, LoginSchema
+from schemas import UserCreate, LoginSchema, CoinSchema
 from defaults import create_default_users
 
 # --- CONFIGURATION ---
@@ -147,20 +147,31 @@ def get_score(username: str, session: Session = Depends(get_session)):
 
 @app.post("/score")
 def update_score(
-    coins: int,
-    current_user: User = Depends(get_current_user),
+    coin_data: CoinSchema,
     session: Session = Depends(get_session),
 ):
     """
     Updates the score for the currently authenticated user.
 
-    Args:
-        coins (int): The new coin value (or amount to add, depending on future logic).
-        current_user (User): The authenticated user.
-        session (Session): Database session dependency.
+    Returns:
+        Dict: Message, username, new coins
     """
-    # Logic preserved: Currently implemented as 'pass'
-    pass
+    # 1. Get the user
+    user = session.exec(select(User).where(User.username == coin_data.token)).first()
+    
+    # 2. Check if user exists - otherwise return 404
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # 3. Adjust coin values
+    user.coins = coin_data.coins
+    
+    # 4. Safe changes to database
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+
+    return {"message": f"Coins for user {user.username} successfully updated", "user": user.username, "coins": user.coins}
 
 
 @app.post("/create_class")
@@ -272,6 +283,12 @@ def get_class_ranking(class_id: int, session: Session = Depends(get_session)):
         raise HTTPException(status_code=400, detail="Class ranking not found")
     return users_by_class
 
+@app.get("/get_users")
+def get_users(session: Session = Depends(get_session)):
+    """
+    Returns a list of all configured Users (without password ;)).
+    """
+    return session.exec(select(User.username, User.coins, User.class_id)).mappings().all()
 
 @app.get("/health")
 def return_status():

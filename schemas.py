@@ -30,3 +30,16 @@ class LoginSchema(BaseModel):
 
     username: str
     password: str
+
+
+class CoinSchema(BaseModel):
+    """
+    Schema for updating coins for a user.
+
+    Attributes:
+        token (str): Token from the user.
+        new_coins (int): The amount of coins that should be set.
+    """
+
+    token: str
+    coins: int
