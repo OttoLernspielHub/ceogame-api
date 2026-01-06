@@ -8,6 +8,7 @@ from models import User
 # OAuth2 scheme definition
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
+
 def get_password_hash(password: str) -> str:
     """
     Generates a bcrypt hash for a given password.
@@ -18,10 +19,11 @@ def get_password_hash(password: str) -> str:
     Returns:
         str: The hashed password as a UTF-8 string.
     """
-    pwd_bytes = password.encode('utf-8')
+    pwd_bytes = password.encode("utf-8")
     salt = bcrypt.gensalt()
     hashed_bytes = bcrypt.hashpw(pwd_bytes, salt)
-    return hashed_bytes.decode('utf-8')
+    return hashed_bytes.decode("utf-8")
+
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """
@@ -34,13 +36,13 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     Returns:
         bool: True if passwords match, False otherwise.
     """
-    password_bytes = plain_password.encode('utf-8')
-    hashed_bytes = hashed_password.encode('utf-8')
+    password_bytes = plain_password.encode("utf-8")
+    hashed_bytes = hashed_password.encode("utf-8")
     return bcrypt.checkpw(password_bytes, hashed_bytes)
 
+
 def get_current_user(
-    token: str = Depends(oauth2_scheme), 
-    session: Session = Depends(get_session)
+    token: str = Depends(oauth2_scheme), session: Session = Depends(get_session)
 ) -> User:
     """
     Dependency to retrieve the current user based on the provided token.
@@ -57,11 +59,11 @@ def get_current_user(
     """
     # Logic preserved: Token is treated as the username
     user = session.exec(select(User).where(User.username == token)).first()
-    
+
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication credentials", # Translated to English
+            detail="Invalid authentication credentials",  # Translated to English
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user
