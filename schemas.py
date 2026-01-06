@@ -1,6 +1,7 @@
 from sqlmodel import SQLModel
 from pydantic import BaseModel
 
+
 class UserCreate(SQLModel):
     """
     Data transfer object (DTO) for creating a new user.
@@ -11,6 +12,7 @@ class UserCreate(SQLModel):
         class_id (int): The ID of the class the user belongs to.
         coins (int): Initial coin balance (default is 0).
     """
+
     username: str
     password: str
     class_id: int
@@ -25,5 +27,6 @@ class LoginSchema(BaseModel):
         username (str): The username provided for login.
         password (str): The raw password provided for login.
     """
+
     username: str
     password: str

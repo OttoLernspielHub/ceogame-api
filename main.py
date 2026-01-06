@@ -6,10 +6,11 @@ from sqlmodel import Session, select
 from art import tprint
 
 # Import own files
-from database import create_db_and_tables, get_session, create_admin
+from database import create_db_and_tables, get_session
 from models import User, SchoolClass
 from security import get_password_hash, verify_password, get_current_user
 from schemas import UserCreate, LoginSchema
+from defaults import create_default_users
 
 # --- CONFIGURATION ---
 # Configure logger
@@ -22,16 +23,10 @@ async def lifespan(app: FastAPI):
     Handles startup and shutdown events.
     """
     # --- STARTUP LOGIC ---
-    default_admin_pw = "admin"
-    
     tprint("CEOGame")
     create_db_and_tables()
     logger.info("Database initialized!")
-    
-    logger.info("Creating default admin...")
-    # Logic preserved: Creating admin if not exists
-    if create_admin(get_password_hash(default_admin_pw)):
-        logger.info("Admin creation successful.")
+    create_default_users()
         
     yield  # Application runs here
     

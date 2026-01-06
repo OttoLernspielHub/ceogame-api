@@ -14,11 +14,13 @@ SQLITE_URL = f"sqlite:///{SQLITE_FILE_NAME}"
 # check_same_thread=False is required for SQLite when used with FastAPI
 engine = create_engine(SQLITE_URL, connect_args={"check_same_thread": False})
 
+
 def create_db_and_tables() -> None:
     """
     Initializes the database by creating all tables defined in models.py.
     """
     SQLModel.metadata.create_all(engine)
+
 
 def get_session() -> Generator[Session, None, None]:
     """
@@ -30,40 +32,50 @@ def get_session() -> Generator[Session, None, None]:
     with Session(engine) as session:
         yield session
 
-def create_admin(hashed_password: str) -> None:
+
+def create_user(
+    hashed_password: str, school_class: str, username: str, coins: int
+) -> None:
     """
-     seeds the database with a default admin user and an admin class.
-     Checks if the admin already exists to avoid duplicates.
+     seeds the database with a user and, if provided, a school class.
+     Checks if the user and class already exists to avoid duplicates.
 
     Args:
-        hashed_password (str): The pre-hashed password for the admin user.
+        hashed_password (str): The pre-hashed password for the user.
+        school_class (str): The class name for the new school class.
     """
     with Session(engine) as session:
         # Check if admin user already exists
-        existing_user = session.exec(select(User).where(User.username == "admin")).first()
+        existing_user = session.exec(
+            select(User).where(User.username == username)
+        ).first()
         if existing_user:
-            logger.info("Admin user already exists. Skipping creation.")
+            logger.info(f"User {username} already exists. Skipping creation.")
             return
-        
-        # Check if 'admin' class exists, otherwise create it
-        # Logic preserved: Ensure admin class exists before assigning user
-        admin_class = session.exec(select(SchoolClass).where(SchoolClass.name == "admin")).first()
-        
-        if not admin_class:
-            logger.info("Admin class not found. Creating new 'admin' class.")
-            admin_class = SchoolClass(name="admin")
-            session.add(admin_class)
+
+        # Check if school_class exists, otherwise create it
+        user_class = session.exec(
+            select(SchoolClass).where(SchoolClass.name == school_class)
+        ).first()
+
+        if not user_class:
+            logger.info(f"School class '{school_class}' not found. Creating it.")
+            user_class = SchoolClass(name=school_class)
+            session.add(user_class)
             session.commit()
-            session.refresh(admin_class)
-        
+            session.refresh(user_class)
+
         # Create the admin user
         # Note: We rely on admin_class.id being populated after refresh
         user = User(
-            username="admin", 
-            hashed_password=hashed_password, 
-            class_id=admin_class.id, 
-            coins=9999
+            username=username,
+            hashed_password=hashed_password,
+            class_id=user_class.id,
+            coins=coins,
         )
         session.add(user)
         session.commit()
-        logger.info("Admin user successfully created.")
+        logger.info(f"User {username} successfully created. Provided information:")
+        logger.info(
+            f"Username: {username}, school_class: {school_class}, coins: {coins}"
+        )
