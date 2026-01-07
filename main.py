@@ -38,7 +38,10 @@ async def lifespan(app: FastAPI):
     create_db_and_tables()
     logger.info("Database initialized!")
     create_default_users()
-
+    logger.info("Configured endpoints to be allowed for CORS:")
+    for origin in origins:
+        logger.info(origin)
+        
     yield  # Application runs here
 
     # --- SHUTDOWN LOGIC ---
